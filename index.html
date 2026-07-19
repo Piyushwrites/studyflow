@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Progress Tracker</title>
+    <style>
+        :root {
+            --bg-primary: #f8fafc;
+            --bg-card: #ffffff;
+            --text-main: #0f172a;
+            --text-muted: #64748b;
+            --accent: #6366f1;
+            --accent-hover: #4f46e5;
+            --border: #e2e8f0;
+            --radius: 12px;
+            
+            /* Heatmap Table Colors */
+            --level-0: #f1f5f9;
+            --level-1: #bbf7d0;
+            --level-2: #86efac;
+            --level-3: #4ade80;
+            --level-4: #22c55e;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-primary);
+            color: var(--text-main);
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+            padding: 2rem 1rem;
+        }
+
+        .container {
+            max-width: 900px;
+            width: 100%;
+            margin: 0 auto;
+            flex: 1;
+        }
+
+        header {
+            margin-bottom: 2rem;
+            text-align: center;
+        }
+
+        header h1 {
+            font-size: 2.2rem;
+            font-weight: 700;
+            letter-spacing: -0.05em;
+            margin-bottom: 0.5rem;
+        }
+
+        header p {
+            color: var(--text-muted);
+            font-size: 1rem;
+        }
+
+        /* Quote Section */
+        .quote-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 1.5rem;
+            margin-bottom: 2rem;
+            text-align: center;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+        }
+
+        .quote-text {
+            font-style: italic;
+            font-size: 1.1rem;
+            color: var(--text-main);
+            margin-bottom: 0.5rem;
+        }
+
+        .quote-author {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        /* Main Dashboard Grid */
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        @media (min-width: 640px) {
+            .dashboard-grid {
+                grid-template-columns: 2fr 1fr;
+            }
+        }
+
+        .card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 1.5rem;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+        }
+
+        .card-title {
+            font-size: 1.1rem;
+            font-weight: 600;
+            margin-bottom: 1rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        /* Tracker Controls */
+        .habit-select {
+            width: 100%;
+            padding: 0.75rem;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            background-color: var(--bg-card);
+            font-size: 1rem;
+            margin-bottom: 1rem;
+            outline: none;
+        }
+
+        .btn-log {
+            width: 100%;
+            padding: 0.75rem;
+            background: var(--accent);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .btn-log:hover {
+            background: var(--accent-hover);
+        }
+
+        /* Streak Display */
+        .streak-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 80%;
+            text-align: center;
+        }
+
+        .streak-number {
+            font-size: 3.5rem;
+            font-weight: 800;
+            color: var(--accent);
+            line-height: 1;
+        }
+
+        .streak-label {
+            font-size: 0.9rem;
+            color: var(--text-muted);
+            margin-top: 0.5rem;
+            font-weight: 500;
+        }
+
+        /* Table Heatmap styling */
+        .heatmap-scroll-wrapper {
+            width: 100%;
+            overflow-x: auto;
+            margin-top: 0.5rem;
+        }
+
+        .heatmap-table {
+            width: 100%;
+            border-collapse: separate;
+            border-spacing: 3px;
+            min-width: 750px;
+        }
+
+        .heatmap-table th {
+            font-size: 0.75rem;
+            font-weight: 600;
+            color: var(--text-muted);
+            text-align: center;
+            padding: 2px;
+            min-width: 20px;
+        }
+
+        .heatmap-table th.month-label {
+            text-align: left;
+            font-size: 0.85rem;
+            min-width: 80px;
+            color: var(--text-main);
+        }
+
+        .heatmap-cell {
+            height: 22px;
+            border-radius: 4px;
+            background-color: var(--level-0);
+            transition: all 0.2s ease;
+            cursor: pointer;
+        }
+
+        .heatmap-cell:hover {
+            transform: scale(1.1);
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        .heatmap-cell.empty-day {
+            background-color: transparent;
+            cursor: default;
+            pointer-events: none;
+        }
+
+        /* Color classes */
+        .level-0 { background-color: var(--level-0); }
+        .level-1 { background-color: var(--level-1); }
+        .level-2 { background-color: var(--level-2); }
+        .level-3 { background-color: var(--level-3); }
+        .level-4 { background-color: var(--level-4); }
+
+        .heatmap-legend {
+            display: flex;
+            justify-content: flex-end;
+            align-items: center;
+            gap: 4px;
+            margin-top: 1.25rem;
+            font-size: 0.75rem;
+            color: var(--text-muted);
+        }
+
+        .legend-box {
+            width: 12px;
+            height: 12px;
+            border-radius: 3px;
+        }
+
+        /* Reminders Section */
+        .reminder-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0.75rem 0;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .reminder-item:last-child {
+            border-bottom: none;
+        }
+
+        .reminder-text {
+            font-size: 0.95rem;
+        }
+
+        .reminder-time {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            background: var(--bg-primary);
+            padding: 0.2rem 0.5rem;
+            border-radius: 4px;
+        }
+
+        /* Footer */
+        footer {
+            margin-top: auto;
+            text-align: center;
+            padding: 2rem 0 0 0;
+            font-size: 0.9rem;
+            color: var(--text-muted);
+            border-top: 1px solid var(--border);
+        }
+
+        footer strong {
+            color: var(--text-main);
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <header>
+            <h1>Progress Dashboard</h1>
+            <p>Track your daily habits, build momentum, stay consistent.</p>
+        </header>
+
+        <!-- Motivational Quotes Card -->
+        <div class="quote-card">
+            <div class="quote-text" id="quoteDisplay">"Consistency is what transforms average into excellence."</div>
+            <div class="quote-author" id="authorDisplay">— Unknown</div>
+        </div>
+
+        <!-- Main Grid Area -->
+        <div class="dashboard-grid">
+            <!-- Habit Logging Section -->
+            <div class="card">
+                <div class="card-title">Log Today's Effort</div>
+                <select id="habitSelect" class="habit-select">
+                    <option value="Deep Study and Coding">Deep Study & Coding</option>
+                </select>
+                <button id="logBtn" class="btn-log">Mark as Done for Today</button>
+            </div>
+
+            <!-- Streak Counter Section -->
+            <div class="card">
+                <div class="card-title">Current Streak</div>
+                <div class="streak-container">
+                    <div class="streak-number" id="streakCount">0</div>
+                    <div class="streak-label">Days Consistent</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Heatmap Section Matrix (Table Rows x Columns) -->
+        <div class="card" style="margin-bottom: 1.5rem;">
+            <div class="card-title">Annual Progress Table (Months × Days)</div>
+            <div class="heatmap-scroll-wrapper">
+                <table class="heatmap-table">
+                    <thead>
+                        <tr id="heatmapHeader">
+                            <!-- Populated via Javascript (Day numbers 1 to 31) -->
+                        </tr>
+                    </thead>
+                    <tbody id="heatmapBody">
+                        <!-- Populated via Javascript (12 Month Rows) -->
+                    </tbody>
+                </table>
+            </div>
+            <div class="heatmap-legend">
+                <span>Less</span>
+                <div class="legend-box level-0"></div>
+                <div class="legend-box level-1"></div>
+                <div class="legend-box level-2"></div>
+                <div class="legend-box level-3"></div>
+                <div class="legend-box level-4"></div>
+                <span>More</span>
+            </div>
+        </div>
+
+        <!-- Reminders Card -->
+        <div class="card">
+            <div class="card-title">Daily Intentions</div>
+            <div id="remindersList">
+                <div class="reminder-item">
+                    <span class="reminder-text">🏋️‍♂️ Hit the gym or perform physical activity</span>
+                    <span class="reminder-time">Morning / Evening</span>
+                </div>
+                <div class="reminder-item">
+                    <span class="reminder-text">📚 Focus deeply on studying or coding projects</span>
+                    <span class="reminder-time">Daily Goal: 2+ Hours</span>
+                </div>
+                <div class="reminder-item">
+                    <span class="reminder-text">💧 Stay hydrated & review tracking dashboard</span>
+                    <span class="reminder-time">Nightly Check-in</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <footer>
+        A side project by <strong>Piyush Sahoo</strong>.
+    </footer>
+
+    <script>
+        const quotes = [
+            { text: "Consistency is what transforms average into excellence.", author: "Unknown" },
+            { text: "The only bad workout is the one that didn't happen.", author: "Unknown" },
+            { text: "Small daily improvements over time lead to stunning results.", author: "Robin Sharma" },
+            { text: "Don't wish it were easier. Wish you were better.", author: "Jim Rohn" },
+            { text: "Focus on the process, not the outcome.", author: "James Clear" },
+            { text: "It always seems impossible until it's done.", author: "Nelson Mandela" },
+            { text: "Motivation is what gets you started. Habit is what keeps you going.", author: "Jim Ryun" }
+        ];
+
+        const monthsLabels = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+
+        document.addEventListener('DOMContentLoaded', () => {
+            initQuote();
+            initTracker();
+        });
+
+        function initQuote() {
+            const randomIndex = Math.floor(Math.random() * quotes.length);
+            document.getElementById('quoteDisplay').innerText = `"${quotes[randomIndex].text}"`;
+            document.getElementById('authorDisplay').innerText = `— ${quotes[randomIndex].author}`;
+        }
+
+        function initTracker() {
+            const logBtn = document.getElementById('logBtn');
+            const habitSelect = document.getElementById('habitSelect');
+            
+            let history = JSON.parse(localStorage.getItem('habitHistory')) || {};
+
+            renderTableHeatmap(history);
+            updateStreak(history);
+
+            logBtn.addEventListener('click', () => {
+                const todayStr = getTodayString();
+                const selectedHabit = habitSelect.value;
+
+                if (!history[todayStr]) {
+                    history[todayStr] = [];
+                }
+
+                if (!history[todayStr].includes(selectedHabit)) {
+                    history[todayStr].push(selectedHabit);
+                    localStorage.setItem('habitHistory', JSON.stringify(history));
+                    
+                    renderTableHeatmap(history);
+                    updateStreak(history);
+                    
+                    alert(`Successfully logged: ${selectedHabit}!`);
+                } else {
+                    alert(`You already logged your focus session for today! Keep it up.`);
+                }
+            });
+        }
+
+        function getTodayString() {
+            const d = new Date();
+            const offset = d.getTimezoneOffset();
+            const localDate = new Date(d.getTime() - (offset * 60 * 1000));
+            return localDate.toISOString().split('T')[0];
+        }
+
+        function renderTableHeatmap(history) {
+            const headerRow = document.getElementById('heatmapHeader');
+            const tableBody = document.getElementById('heatmapBody');
+            const currentYear = new Date().getFullYear();
+
+            headerRow.innerHTML = '<th class="month-label">Month</th>';
+            for (let day = 1; day <= 31; day++) {
+                const th = document.createElement('th');
+                th.innerText = day;
+                headerRow.appendChild(th);
+            }
+
+            tableBody.innerHTML = '';
+            monthsLabels.forEach((monthName, monthIndex) => {
+                const row = document.createElement('tr');
+                
+                const monthTd = document.createElement('th');
+                monthTd.className = 'month-label';
+                monthTd.innerText = monthName;
+                row.appendChild(monthTd);
+
+                const daysInMonth = new Date(currentYear, monthIndex + 1, 0).getDate();
+
+                for (let day = 1; day <= 31; day++) {
+                    const cell = document.createElement('td');
+                    
+                    if (day <= daysInMonth) {
+                        cell.className = 'heatmap-cell';
+                        
+                        const paddedMonth = String(monthIndex + 1).padStart(2, '0');
+                        const paddedDay = String(day).padStart(2, '0');
+                        const dateStr = `${currentYear}-${paddedMonth}-${paddedDay}`;
+                        
+                        const count = history[dateStr] ? history[dateStr].length : 0;
+                        let level = 0;
+                        // Since there is one explicit core item, completing it lights up the maximum target level color
+                        if (count >= 1) level = 4;
+                        
+                        cell.classList.add(`level-${level}`);
+                        cell.title = `${monthName} ${day}, ${currentYear}: ${count ? 'Completed' : 'No logs yet'}`;
+                    } else {
+                        cell.className = 'heatmap-cell empty-day';
+                    }
+                    row.appendChild(cell);
+                }
+                tableBody.appendChild(row);
+            });
+        }
+
+        function updateStreak(history) {
+            let streak = 0;
+            const checkDate = new Date();
+            let dateStr = checkDate.toISOString().split('T')[0];
+            
+            if (!history[dateStr]) {
+                checkDate.setDate(checkDate.getDate() - 1);
+                dateStr = checkDate.toISOString().split('T')[0];
+            }
+
+            while (history[dateStr] && history[dateStr].length > 0) {
+                streak++;
+                checkDate.setDate(checkDate.getDate() - 1);
+                dateStr = checkDate.toISOString().split('T')[0];
+            }
+
+            document.getElementById('streakCount').innerText = streak;
+        }
+    </script>
+</body>
+</html>
